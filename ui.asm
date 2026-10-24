@@ -409,7 +409,7 @@ mkbtn
         lda mkbt
         ldy #btype
         sta (this),y
-        #setobj8 this,rsmask,%00000101
+        #setobj8 this,rsmask,(rm_ankt|rm_ankl)
         lda mktop
         ldy #offtop
         sta (this),y
@@ -449,7 +449,7 @@ mklbl
         ldy #init_
         jsr getmethod
         jsr sysjmp
-        #setobj8 this,rsmask,%00000101
+        #setobj8 this,rsmask,(rm_ankt|rm_ankl)
         lda mktop
         ldy #offtop
         sta (this),y
@@ -550,7 +550,7 @@ buildui
         #copy16 freqstr,mktp
         lda #36
         sta mkw
-        lda #3
+        lda #(a_lft|a_rgt)
         sta mkflg
         lda #1
         ldx #2
@@ -840,7 +840,7 @@ buildui
         ldx #<a_save
         ldy #>a_save
         jsr sysjmp
-        #setobj8 this,rsmask,%00000101
+        #setobj8 this,rsmask,(rm_ankt|rm_ankl)
         #setobj8 this,offtop,14
         #setobj8 this,offleft,24
         #setobj8 this,width,15
@@ -956,7 +956,7 @@ restore lda radiosaved,x
         sta st_pwr,x
         dex
         bpl restore
-        lda #1
+        lda #ret_nok
         sta i2cres
         lda #0
         sta i2cstat

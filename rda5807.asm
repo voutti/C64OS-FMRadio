@@ -53,10 +53,10 @@ frq_max  = 1080    ;108.0 MHz
 ;Record the last I2C comms result for the host app to
 ;surface however it likes (no UI dependency here).
 ;i2cok -> 0 (ok), i2cbad -> 1 (comms error).
-i2cok   lda #0
+i2cok   lda #ret_ok
         sta i2cres
         rts
-i2cbad  lda #1
+i2cbad  lda #ret_nok
         sta i2cres
         sta radiofailed
         rts

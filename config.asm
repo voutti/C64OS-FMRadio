@@ -19,7 +19,7 @@ lp      lda s_cfgnm,y
         sta ($fb),y
         beq done
         iny
-        cpy #17
+        cpy #(frefpath-frefname)
         bcc lp
 done    rts
         .bend

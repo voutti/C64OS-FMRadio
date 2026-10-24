@@ -8,6 +8,7 @@
         #inc_s "colors"
         #inc_s "ctxdraw"
         #inc_s "io"
+        #inc_s "io_i2c"
         ;These define \1..\9 macros; the inc_ wrapper (.segment) would capture those params, so include directly.
         .include "os/s/pointer.s"
         .include "os/s/switch.s"
@@ -110,7 +111,7 @@ drawctx  .word 0           ;Char Origin (private buffer, set in init)
 tkenv
         .word drawctx ;draw contex
         .byte 0       ;memory pool
-        .byte 1       ;dirty
+        .byte tf_dirty ;dirty
         .byte 0       ;scrlayer 0
         .word 0       ;root view
         .word 0       ;1st key view
@@ -193,7 +194,7 @@ ptmp     .byte 0
 ptmp2    .byte 0
 pidx     .byte 0
 i2cstat  .byte 0       ;displayed comms state (0=ok,1=error); UI latch
-i2cres   .byte 0       ;raw last I2C result from the driver (0=ok,1=error)
+i2cres   .byte ret_ok  ;raw last I2C result from the driver (0=ok,1=error)
 i2cbusy  .byte 0
 radiohead .byte 0
 radiotail .byte 0

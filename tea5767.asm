@@ -37,10 +37,10 @@ rem_shi = $1a
 rem_slo = $80
 
 ;Record the last I2C comms result for the host app.
-i2cok   lda #0
+i2cok   lda #ret_ok
         sta i2cres
         rts
-i2cbad  lda #1
+i2cbad  lda #ret_nok
         sta i2cres
         sta radiofailed
         rts

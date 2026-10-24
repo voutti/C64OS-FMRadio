@@ -5,6 +5,13 @@ Default is SDA: PB2/E, SCL: PB3/F on userport.
 
 ![image](https://github.com/voutti/C64OS-FMRadio/blob/master/images/FMRadioApp.jpg)
 
+## I2C Hardware Configuration
+
+The configuration-aware I2C library reads three PETSCII characters from the C64 OS
+system settings directory to select the port and SDA/SCL bits. See
+[I2C Library Configuration](doc/i2c-configuration.md) for the format, wiring
+examples, build and installation steps, defaults, and interrupt behavior.
+
 ## C64 OS include files
 
 This project does not vendor the full c64os-dev repository.
