@@ -43,7 +43,7 @@ i2cpages = 3       ;i2c.lib.r size in pages (transport, not chip)
 ;CHIP_TEA=0 -> RDA5807 build, CHIP_TEA=1 -> TEA5767 build.
 
 ;--- debug ---
-DEBUG    = 1       ;1 = log each i2c register write in the status label; set 0 to remove
+DEBUG    = 0       ;1 = log each i2c register write in the status label; set 0 to remove
 log_ttl  = 10      ;log line auto-clears after this many 2s poll ticks (~20s)
 
 ;custom async message code (timer trigger -> msgcmd)
@@ -510,17 +510,19 @@ radioinit
         .block
         ldx #"i"          ;i2c.lib.r load id (id byte $49)
         ldy #"2"
-        lda #i2cpages     ;lo nybble = size in pages
+        lda #(slnoinit|i2cpages) ;lo nybble = size in pages
         jsr loadlib
         cmp #0
         bne linked
         #copy16 msg_noi2c,radiomsg
         rts
 
-linked  sta i2creset+2
+linked  sta i2cini_r+2
+        sta i2crst_r+2
         sta i2cpreprw+2
-        sta i2creadrg+2
-        sta i2cwritrg+2
+        sta i2crd_r+2
+        sta i2cwr_r+2
+        jsr i2cinit
 
         lda #8
         sta rtry

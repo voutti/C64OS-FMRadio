@@ -2,19 +2,24 @@
 
 set -e
 
+ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+PYTHON_TOOLS_DIR="$ROOT_DIR/../ctools/python"
+C64OS_UTIL_DIR="${C64OS_UTIL_DIR:-$ROOT_DIR/../../c64os-util}"
 COMPILER=64tass
-ASCII2PETSCII="python ../ascii2petscii.py"
-PETSCII2ASCII="python ../petscii2ascii.py"
+ASCII2PETSCII="$PYTHON_TOOLS_DIR/ascii2petscii.py"
+PETSCII2ASCII="$PYTHON_TOOLS_DIR/petscii2ascii.py"
 IDE64HDD_IMAGE="./vice/c64os_ide64_c64os_1_09.hdd"
+IDE64_CARTRIDGE="./vice/idedos20190819-c64.crt"
 C64OS_VERSION="1.09"
 CHIP="rda5807"
-PACKAGE_ONLY=0
 NO_RUN=0
+USE_VICE=0
 
 usage() {
-	echo "Usage: ./build.sh [rda5807|tea5767] [--package-only] [--no-run]"
+	echo "Usage: ./build.sh [rda5807|tea5767] [--vice] [--no-run]"
+	echo "  Default: build + create bundle outputs only (no IDE64 deploy or VICE)"
 	echo "  rda5807|tea5767  Select tuner target (default: rda5807)"
-	echo "  --package-only    Build + create bundle outputs only (skip IDE64 deploy and VICE)"
+	echo "  --vice            Build + deploy to IDE64 and launch VICE"
 	echo "  --no-run          Build + deploy to IDE64, but skip launching VICE"
 }
 
@@ -23,9 +28,8 @@ for arg in "$@"; do
 		rda5807|tea5767)
 			CHIP="$arg"
 			;;
-		--package-only)
-			PACKAGE_ONLY=1
-			NO_RUN=1
+		--vice)
+			USE_VICE=1
 			;;
 		--no-run)
 			NO_RUN=1
@@ -42,6 +46,12 @@ for arg in "$@"; do
 	esac
 done
 
+if [[ ! -f "$C64OS_UTIL_DIR/scripts/car.py" ]]; then
+	echo "Error: CAR CLI not found at $C64OS_UTIL_DIR/scripts/car.py" >&2
+	echo "Set C64OS_UTIL_DIR to the c64os-util checkout directory." >&2
+	exit 1
+fi
+
 case "$CHIP" in
 	rda5807)
 		APP_MAIN="main.asm"
@@ -50,6 +60,7 @@ case "$CHIP" in
 		OUT_DIR="./bundles/rda5807"
 		BUILD_DIR="${OUT_DIR}/build"
 		APP_DIR="MyTest"
+		CAR_ROOT="FM Radio 5807"
 		;;
 	tea5767)
 		APP_MAIN="main.asm"
@@ -58,6 +69,7 @@ case "$CHIP" in
 		OUT_DIR="./bundles/tea5767"
 		BUILD_DIR="${OUT_DIR}/build"
 		APP_DIR="MyTest-TEA5767"
+		CAR_ROOT="FM Radio 5767"
 		;;
 	*)
 		echo "Unknown chip target: $CHIP"
@@ -70,6 +82,7 @@ OBJ_FILE="${BUILD_DIR}/main.o"
 ABOUT_PET="${BUILD_DIR}/about.t"
 MENU_PET="${BUILD_DIR}/menu.m"
 D64IMAGE="${BUILD_DIR}/bundle.d64"
+CAR_FILE="${OUT_DIR}/fm-${CHIP}.car"
 
 mkdir -p "$BUILD_DIR"
 
@@ -79,8 +92,8 @@ if [[ ! -d "./os" ]]; then
 fi
 
 $COMPILER -I ./ -DTASM64=1 -DTMPASM=0 $CHIP_DEFINE -a "$APP_MAIN" -o "$OBJ_FILE"
-$ASCII2PETSCII "$ABOUT_ASCII" "$ABOUT_PET"
-$ASCII2PETSCII menu.ascii "$MENU_PET"
+python3 "$ASCII2PETSCII" "$ABOUT_ASCII" "$ABOUT_PET"
+python3 "$ASCII2PETSCII" menu.ascii "$MENU_PET"
 
 rm -f $D64IMAGE
 c1541 -format test,id d64 $D64IMAGE
@@ -99,10 +112,16 @@ cp "$ABOUT_PET" "$OUT_DIR/about.t,seq"
 cp ./icon.charset "$OUT_DIR/icon.charset,seq"
 cp "$MENU_PET" "$OUT_DIR/menu.m,seq"
 cp "$D64IMAGE" "$OUT_DIR/bundle.d64"
+PYTHONPATH="$C64OS_UTIL_DIR${PYTHONPATH:+:$PYTHONPATH}" \
+	python3 "$C64OS_UTIL_DIR/scripts/car.py" create "$OUT_DIR" \
+	--type general --root-name "$CAR_ROOT" --sort --no-recursive \
+	--exclude 'bundle.d64' --output "$CAR_FILE"
+chmod 755 "$CAR_FILE"
+echo "CAR created: $CAR_FILE"
 sync
 
-if [[ "$PACKAGE_ONLY" == "1" ]]; then
-	echo "Package-only mode: skipped IDE64 deploy and VICE launch"
+if [[ "$USE_VICE" == "0" && "$NO_RUN" == "0" ]]; then
+	echo "Build-only mode: skipped IDE64 deploy and VICE launch"
 	exit 0
 fi
 
@@ -130,7 +149,7 @@ fi
 
 #x64sc -IDE64image1 "./vice/c64os_ide64.hdd" ./vice/vice-snapshot-c64os_1.vsf -mouse
 # No need for -cartcrt, for example, if that is already included in the snapshot - just take more time in startup
-x64sc -cartcrt "./vice/idedos20190819-c64.crt" -IDE64image1 $IDE64HDD_IMAGE
+x64sc -cartcrt "$IDE64_CARTRIDGE" -IDE64image1 $IDE64HDD_IMAGE
 umount ./vice/mymount || true
 echo "Unmounted $IDE64HDD_IMAGE"
 

@@ -39,14 +39,59 @@ settkenv    #syscall ltkt,settkenv_
          .byte $ff ;kernal link table terminator
 
 ;---------------------------------------
-;i2c.lib.r jump table. High bytes are
+;i2c.lib.r guarded entry points. Raw JMP high bytes are
 ;patched at runtime by radioinit with the
 ;page returned from loadlib.
         #inc_h "io_i2c"
-i2creset  jmp reset_
+i2cinit  php
+        jsr i2cio_enter
+        jsr i2cini_r
+        jmp i2cio_done
+i2creset php
+        sei
+        jsr i2cio_enter
+        jsr i2crst_r
+        jmp i2cio_done
 i2cpreprw jmp prep_rw_
-i2creadrg jmp readreg_
-i2cwritrg jmp writreg_
+i2creadrg php
+        sei
+        jsr i2cio_enter
+        jsr i2crd_r
+        jmp i2cio_done
+i2cwritrg php
+        sei
+        jsr i2cio_enter
+        jsr i2cwr_r
+        jmp i2cio_done
+
+i2cio_enter
+        pha
+        lda procreg
+        and #7
+        sta i2cio_mapping
+        lda procreg
+        and #$f8
+        ora #5
+        sta procreg
+        pla
+        rts
+
+i2cio_done
+        pha
+        lda procreg
+        and #$f8
+        ora i2cio_mapping
+        sta procreg
+        pla
+        plp
+        ora #0
+        rts
+
+i2cini_r jmp $0000
+i2crst_r jmp reset_
+i2crd_r  jmp readreg_
+i2cwr_r  jmp writreg_
+i2cio_mapping .byte 0
 
 ;path.lib jump table. High bytes are patched at
 ;runtime by init with the page from loadlib.
