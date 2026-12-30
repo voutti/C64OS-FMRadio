@@ -36,8 +36,8 @@ done
 
 ## Python Build Tools
 
-The build requires Python 3 and uses the shared PETSCII converters in the sibling
-`../ctools/python/` directory. Helper paths are resolved relative to the build
+The build requires Python 3 and uses the shared PETSCII converters in the `ccommon` submodule
+(`ccommon/c64os/tools/`; fetch it with `git submodule update --init`). Helper paths are resolved relative to the build
 script, not the terminal's current directory.
 
 ## CAR Archives

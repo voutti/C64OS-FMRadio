@@ -3,7 +3,7 @@
 set -e
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-PYTHON_TOOLS_DIR="$ROOT_DIR/../ctools/python"
+PYTHON_TOOLS_DIR="$ROOT_DIR/ccommon/c64os/tools"   # ccommon submodule
 C64OS_UTIL_DIR="${C64OS_UTIL_DIR:-$ROOT_DIR/../../c64os-util}"
 COMPILER=64tass
 ASCII2PETSCII="$PYTHON_TOOLS_DIR/ascii2petscii.py"
@@ -17,11 +17,17 @@ USE_VICE=0
 
 usage() {
 	echo "Usage: ./build.sh [rda5807|tea5767] [--vice] [--no-run]"
-	echo "  Default: build + create bundle outputs only (no IDE64 deploy or VICE)"
-	echo "  rda5807|tea5767  Select tuner target (default: rda5807)"
+	echo "  No arguments: build both tuners (no IDE64 deploy or VICE)"
+	echo "  rda5807|tea5767  Select one tuner (default with options: rda5807)"
 	echo "  --vice            Build + deploy to IDE64 and launch VICE"
 	echo "  --no-run          Build + deploy to IDE64, but skip launching VICE"
 }
+
+if [[ "$#" == "0" ]]; then
+	bash "$ROOT_DIR/build.sh" rda5807
+	bash "$ROOT_DIR/build.sh" tea5767
+	exit 0
+fi
 
 for arg in "$@"; do
 	case "$arg" in
